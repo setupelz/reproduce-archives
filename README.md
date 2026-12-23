@@ -1,6 +1,6 @@
 # reproduce-archives
 
-A monthly test of the replication archives for papers by Setu Pelz. For each archive in `archives.json`, GitHub Actions downloads the release, installs the pinned packages in a clean container, runs the code, and compares the tables it writes with the tables in the release. Figures are redrawn but not compared, because image files differ between systems.
+A monthly test of my replication archives. For each archive in `archives.json`, GitHub Actions downloads the release, installs the pinned packages in a clean container, runs the code, and compares the tables it writes with the tables in the release. Figures are redrawn but not compared, because image files differ between systems.
 
 | Archive | Paper | Compared |
 | --- | --- | --- |
