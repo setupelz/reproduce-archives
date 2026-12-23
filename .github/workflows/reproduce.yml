@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "17 4 1 * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: Archives to test, separated by spaces (empty tests all)
+        default: ""
 
 permissions:
   contents: read
@@ -19,17 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "archives=$(jq -c . archives.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          echo "archives=$(jq -c --arg only "$ONLY" '($only | split(" ")) as $o |
+            map(select($only == "" or (.repo | IN($o[]))))' archives.json)" >> "$GITHUB_OUTPUT"
 
   reproduce:
+    name: ${{ matrix.archive.repo }}
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         archive: ${{ fromJSON(needs.list.outputs.archives) }}
-    container: ${{ matrix.archive.image }}
+    container: rocker/geospatial:4.2.3 # every archive pins R 4.2.3
     env:
       RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/jammy/latest
     steps:
@@ -37,17 +46,30 @@ jobs:
         with:
           repository: setupelz/${{ matrix.archive.repo }}
           ref: ${{ matrix.archive.ref }}
+      - uses: actions/checkout@v4
+        with:
+          path: _test
+          sparse-checkout: compare.R
+          sparse-checkout-cone-mode: false
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install what the archive needs besides R packages
+        if: matrix.archive.setup
+        run: ${{ matrix.archive.setup }}
       - name: Restore the pinned packages
-        run: R_MAKEVARS_USER="$PWD/${{ matrix.archive.makevars }}" Rscript -e 'renv::restore(prompt = FALSE)'
+        run: |
+          if [ -n "${{ matrix.archive.makevars }}" ]; then
+            export R_MAKEVARS_USER="$PWD/${{ matrix.archive.makevars }}"
+          fi
+          Rscript -e 'renv::restore(prompt = FALSE)'
+      - name: Remove the released tables
+        run: Rscript --vanilla _test/compare.R clear "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}"
       - name: Run the archive
         run: ${{ matrix.archive.run }}
+      - name: Show the logs of a failed run
+        if: failure()
+        run: tail -n 40 logs/*.log 2>/dev/null || true
       - name: Compare with the release
-        # Some tables open with a comment holding the time they were written; that line is ignored.
-        shell: bash
-        run: |
-          git diff -I '^% Date and time' -- ${{ matrix.archive.compare }} | tee changes.txt
-          test ! -s changes.txt
+        run: Rscript --vanilla _test/compare.R check "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}" "${{ matrix.archive.simulated }}"
       - name: Record the result
         if: always()
         run: |
@@ -63,7 +85,7 @@ jobs:
 
   publish:
     needs: reproduce
-    if: always()
+    if: always() && github.ref == 'refs/heads/main' # a trial on a branch publishes nothing
     runs-on: ubuntu-latest
     permissions:
       contents: write

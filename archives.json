@@ -1,10 +1,37 @@
 [
   {
-    "repo": "repl_2021_ruralfirms",
-    "ref": "v1.0.0",
-    "image": "rocker/geospatial:4.2.3",
+    "repo": "repl_2021_ruralfirms", "ref": "v1.0.0",
     "makevars": "renv/build/Makevars.readr140",
     "run": "Rscript run_all.R",
-    "compare": "Manuscript/Tables"
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2023_ethaccessdid", "ref": "v1.0.0",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript",
+    "not_run": "Manuscript/Tables/text_section31_surveyed_households.csv",
+    "simulated": "std.error conf.low conf.high point.conf.low point.conf.high"
+  },
+  {
+    "repo": "repl_2023_euequity", "ref": "v1.2",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2023_peoplesun", "ref": "v1.1.0",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript Data/processed/submitted_manuscript"
+  },
+  {
+    "repo": "repl_2024_entrypoints", "ref": "v1.1.0",
+    "setup": "apt-get update && apt-get install -y python3-pip && pip3 install uv && echo UV_PYTHON=3.12 >> $GITHUB_ENV",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript",
+    "not_run": "Manuscript/Tables/tableS1_regions.csv"
+  },
+  {
+    "repo": "repl_2026_faircoop", "ref": "v1.1.0",
+    "run": "make download && make assemble && make all",
+    "compare": "Manuscript"
   }
 ]
