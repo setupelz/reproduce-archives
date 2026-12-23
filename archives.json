@@ -59,7 +59,8 @@
     "repo": "repl_2024_entrypoints", "ref": "v1.1.0",
     "setup": "apt-get update && apt-get install -y python3-pip && pip3 install uv && echo UV_PYTHON=3.12 >> $GITHUB_ENV",
     "run": "Rscript run_all.R",
-    "compare": "Manuscript"
+    "compare": "Manuscript",
+    "not_run": "Manuscript/Tables/tableS1_regions.csv"
   },
   {
     "repo": "repl_2026_faircoop", "ref": "v1.1.0",
