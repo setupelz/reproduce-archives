@@ -1,0 +1,10 @@
+[
+  {
+    "repo": "repl_2021_ruralfirms",
+    "ref": "v1.0.0",
+    "image": "rocker/geospatial:4.2.3",
+    "makevars": "renv/build/Makevars.readr140",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript/Tables"
+  }
+]

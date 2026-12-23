@@ -1,0 +1,82 @@
+# Rebuilds each archive in archives.json from its release, on a clean machine, and compares
+# the tables it writes with the tables in the release. Results land in status/<repo>.json,
+# which the README badge reads.
+name: Reproduce archives
+
+on:
+  schedule:
+    - cron: "17 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      archives: ${{ steps.read.outputs.archives }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "archives=$(jq -c . archives.json)" >> "$GITHUB_OUTPUT"
+
+  reproduce:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        archive: ${{ fromJSON(needs.list.outputs.archives) }}
+    container: ${{ matrix.archive.image }}
+    env:
+      RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: setupelz/${{ matrix.archive.repo }}
+          ref: ${{ matrix.archive.ref }}
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Restore the pinned packages
+        run: R_MAKEVARS_USER="$PWD/${{ matrix.archive.makevars }}" Rscript -e 'renv::restore(prompt = FALSE)'
+      - name: Run the archive
+        run: ${{ matrix.archive.run }}
+      - name: Compare with the release
+        # Some tables open with a comment holding the time they were written; that line is ignored.
+        shell: bash
+        run: |
+          git diff -I '^% Date and time' -- ${{ matrix.archive.compare }} | tee changes.txt
+          test ! -s changes.txt
+      - name: Record the result
+        if: always()
+        run: |
+          mkdir -p out
+          day="$(date -u +%Y-%m-%d)"
+          if [ "${{ job.status }}" = success ]; then m="$day"; c=brightgreen; else m="failed $day"; c=red; fi
+          printf '{"schemaVersion":1,"label":"last reproduced","message":"%s","color":"%s"}\n' "$m" "$c" > "out/${{ matrix.archive.repo }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: status-${{ matrix.archive.repo }}
+          path: out/
+
+  publish:
+    needs: reproduce
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: status-*
+          path: status
+          merge-multiple: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status
+          git diff --cached --quiet || git commit -m "Record reproduction results"
+          git push
