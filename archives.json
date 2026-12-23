@@ -36,7 +36,8 @@
     "repo": "repl_2023_ethaccessdid", "ref": "v1.0.0",
     "run": "Rscript run_all.R",
     "compare": "Manuscript",
-    "not_run": "Manuscript/Tables/text_section31_surveyed_households.csv"
+    "not_run": "Manuscript/Tables/text_section31_surveyed_households.csv",
+    "simulated": "std.error conf.low conf.high point.conf.low point.conf.high"
   },
   {
     "repo": "repl_2023_euequity", "ref": "v1.2",
@@ -56,7 +57,7 @@
   },
   {
     "repo": "repl_2024_entrypoints", "ref": "v1.1.0",
-    "setup": "apt-get update && apt-get install -y python3-pip && pip3 install uv",
+    "setup": "apt-get update && apt-get install -y python3-pip && pip3 install uv && echo UV_PYTHON=3.12 >> $GITHUB_ENV",
     "run": "Rscript run_all.R",
     "compare": "Manuscript"
   },

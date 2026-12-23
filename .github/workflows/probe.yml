@@ -1,0 +1,25 @@
+# Temporary: shows how the data hosts answer a plain request from a GitHub runner.
+name: Probe
+on:
+  push:
+    branches: [expand]
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in \
+            "https://dataverse.harvard.edu/api/info/version" \
+            "https://dataverse.harvard.edu/api/access/datafile/3992829?format=original" \
+            "https://dataverse.harvard.edu/robots.txt" \
+            "https://www.qogdata.pol.gu.se/dataarchive/qog_std_ts_jan21.csv" \
+            "https://zenodo.org/records/7277104/files/livwell.csv?download=1" \
+            "https://api.iea.org/v3/policies" \
+            "https://geodata.ucdavis.edu/gadm/gadm3.6/Rsf/gadm36_IND_1_sf.rds"; do
+            echo "=== $u"
+            curl -sS -L -m 60 -r 0-300 -D - -o body.txt "$u" | grep -i -E "^HTTP|server|waf|retry|location|cf-" || true
+            head -c 300 body.txt | tr -d '\000' ; echo
+          done

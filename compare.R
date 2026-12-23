@@ -1,9 +1,11 @@
 # Compares the tables an archive has just written with the tables in its release.
 #
 #   Rscript --vanilla compare.R clear <paths> <not_run>    before the run: deletes the released copies
-#   Rscript --vanilla compare.R check <paths> <not_run>    after the run: compares the new files
+#   Rscript --vanilla compare.R check <paths> <not_run> <simulated>
+#                                                          after the run: compares the new files
 #
-# Run from the archive's root. <paths> and <not_run> are space-separated git path patterns.
+# Run from the archive's root. <paths> and <not_run> are space-separated git path patterns;
+# <simulated> names CSV columns that hold bootstrap results.
 # Files in <not_run> need inputs that cannot be downloaded without an account; they are left alone.
 # Deleting first means a table that a step silently skips counts as missing, not as reproduced.
 # Text must match exactly. Numbers may differ by a relative 1e-6, because processors and
@@ -31,10 +33,22 @@ tidy <- function(x) {
   x <- sub("\r$", "", x)
   x[!grepl("^% Date and time", x)] # stargazer writes the time of the run
 }
+simulated <- patterns(args[4])
+# Columns from a bootstrap whose random draws differ between systems: the values must be
+# numbers (or empty where the release is empty), but they are not compared.
+mask <- function(x, file) {
+  if (!length(simulated) || !grepl("[.]csv$", file)) return(x)
+  d <- read.csv(text = x, colClasses = "character", check.names = FALSE, na.strings = character())
+  for (column in intersect(simulated, names(d))) {
+    is_number <- !is.na(suppressWarnings(as.numeric(d[[column]])))
+    d[[column]][is_number] <- "simulated"
+  }
+  c(paste(names(d), collapse = ","), do.call(paste, c(unname(d), sep = ",")))
+}
 compare <- function(file) {
   if (!file.exists(file)) return("MISSING: the run did not write it")
-  old <- tidy(git("show", shQuote(paste0("HEAD:", file))))
-  new <- tidy(readLines(file, warn = FALSE))
+  old <- mask(tidy(git("show", shQuote(paste0("HEAD:", file)))), file)
+  new <- mask(tidy(readLines(file, warn = FALSE)), file)
   if (identical(old, new)) return("same")
   if (length(old) != length(new)) {
     return(sprintf("DIFFERENT: %d lines, release has %d", length(new), length(old)))

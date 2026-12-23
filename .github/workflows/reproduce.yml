@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "17 4 1 * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: Archives to test, separated by spaces (empty tests all)
+        default: ""
 
 permissions:
   contents: read
@@ -19,7 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "archives=$(jq -c . archives.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          echo "archives=$(jq -c --arg only "$ONLY" '($only | split(" ")) as $o |
+            map(select($only == "" or (.repo | IN($o[]))))' archives.json)" >> "$GITHUB_OUTPUT"
 
   reproduce:
     name: ${{ matrix.archive.repo }}
@@ -61,7 +69,7 @@ jobs:
         if: failure()
         run: tail -n 40 logs/*.log 2>/dev/null || true
       - name: Compare with the release
-        run: Rscript --vanilla _test/compare.R check "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}"
+        run: Rscript --vanilla _test/compare.R check "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}" "${{ matrix.archive.simulated }}"
       - name: Record the result
         if: always()
         run: |
