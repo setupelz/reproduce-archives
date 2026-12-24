@@ -42,40 +42,67 @@ jobs:
     env:
       RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/jammy/latest
     steps:
+      # An outage at a data host says nothing about the archive, so it is not recorded as a failure.
+      - name: Check that the data host answers
+        id: host
+        env:
+          URL: ${{ matrix.archive.data_url }}
+        run: |
+          up=true
+          if [ -n "$URL" ]; then
+            up=false
+            for wait in 0 30 60; do
+              sleep "$wait"
+              code="$(curl -sL -m 60 -r 0-99 -o /dev/null -w '%{http_code}' "$URL" || true)"
+              echo "HTTP $code from $URL"
+              case "$code" in 200|206) up=true; break ;; esac
+            done
+          fi
+          echo "up=$up" >> "$GITHUB_OUTPUT"
+          [ "$up" = true ] || echo "::warning title=${{ matrix.archive.repo }} not tested::The data host does not serve $URL"
       - uses: actions/checkout@v4
+        if: steps.host.outputs.up == 'true'
         with:
           repository: setupelz/${{ matrix.archive.repo }}
           ref: ${{ matrix.archive.ref }}
       - uses: actions/checkout@v4
+        if: steps.host.outputs.up == 'true'
         with:
           path: _test
           sparse-checkout: compare.R
           sparse-checkout-cone-mode: false
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        if: steps.host.outputs.up == 'true'
       - name: Install what the archive needs besides R packages
-        if: matrix.archive.setup
+        if: steps.host.outputs.up == 'true' && matrix.archive.setup
         run: ${{ matrix.archive.setup }}
       - name: Restore the pinned packages
+        if: steps.host.outputs.up == 'true' && !matrix.archive.skip_renv
         run: |
           if [ -n "${{ matrix.archive.makevars }}" ]; then
             export R_MAKEVARS_USER="$PWD/${{ matrix.archive.makevars }}"
           fi
           Rscript -e 'renv::restore(prompt = FALSE)'
       - name: Remove the released tables
+        if: steps.host.outputs.up == 'true'
         run: Rscript --vanilla _test/compare.R clear "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}"
       - name: Run the archive
+        if: steps.host.outputs.up == 'true'
         run: ${{ matrix.archive.run }}
       - name: Show the logs of a failed run
         if: failure()
         run: tail -n 40 logs/*.log 2>/dev/null || true
       - name: Compare with the release
+        if: steps.host.outputs.up == 'true'
         run: Rscript --vanilla _test/compare.R check "${{ matrix.archive.compare }}" "${{ matrix.archive.not_run }}" "${{ matrix.archive.simulated }}"
       - name: Record the result
         if: always()
         run: |
           mkdir -p out
           day="$(date -u +%Y-%m-%d)"
-          if [ "${{ job.status }}" = success ]; then m="$day"; c=brightgreen; else m="failed $day"; c=red; fi
+          if [ "${{ steps.host.outputs.up }}" = false ]; then m="not yet, data host down"; c=lightgrey; touch out/untested
+          elif [ "${{ job.status }}" = success ]; then m="$day"; c=brightgreen
+          else m="failed $day"; c=red; fi
           printf '{"schemaVersion":1,"label":"last reproduced","message":"%s","color":"%s"}\n' "$m" "$c" > "out/${{ matrix.archive.repo }}.json"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -94,9 +121,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: status-*
-          path: status
-          merge-multiple: true
+          path: new
       - run: |
+          mkdir -p status
+          for d in new/*/; do
+            # An archive that could not be tested keeps the result of its last test.
+            if [ -e "$d/untested" ]; then cp -n "$d"*.json status/ || true; else cp "$d"*.json status/; fi
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add status

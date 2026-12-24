@@ -33,5 +33,56 @@
     "repo": "repl_2026_faircoop", "ref": "v1.1.0",
     "run": "make download && make assemble && make all",
     "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2020_accesstiers", "ref": "v1.0.0",
+    "data_url": "https://dataverse.harvard.edu/api/access/datafile/3992829?format=original",
+    "makevars": "renv/build/Makevars.fixest060",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2021_globalaf", "ref": "v1.0.0",
+    "data_url": "https://dataverse.harvard.edu/api/access/datafile/4901418?format=original",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2021_scstaccess", "ref": "v1.0.0",
+    "data_url": "https://dataverse.harvard.edu/api/access/datafile/14135297?format=original",
+    "makevars": "renv/build/Makevars.fixest060",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2022_biharconstraints", "ref": "v1.0.0",
+    "data_url": "https://dataverse.harvard.edu/api/access/datafile/5790977?format=original",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2024_coaljharkhand", "ref": "v1.0.0",
+    "data_url": "https://dataverse.harvard.edu/api/access/datafile/4301857?format=original",
+    "run": "Rscript run_all.R",
+    "compare": "Manuscript"
+  },
+  {
+    "repo": "repl_2022_eeepaccess", "ref": "v1.0.0",
+    "run": "Rscript Code/01_plot_fig1.R",
+    "compare": "Manuscript/Figures/fig1_values.csv"
+  },
+  {
+    "repo": "repl_2022_fairmitigation", "ref": "v2.1",
+    "skip_renv": true,
+    "setup": "Rscript -e 'install.packages(\"pacman\")' && mkdir -p Manuscript/Tables Manuscript/Figures",
+    "run": "Rscript Code/regioncharacteristics.R && Rscript Code/analysis.R && cp Manuscript/Tables/equity_shares.csv Data/explorer/",
+    "compare": "Data/explorer/equity_shares.csv"
+  },
+  {
+    "repo": "repl_2023_carbondebt", "ref": "v1.1.0",
+    "skip_renv": true,
+    "setup": "apt-get update && apt-get install -y python3-pip && pip3 install uv && uv venv --python 3.12 /opt/fair && uv pip install -p /opt/fair -r Code/requirements-fair.txt",
+    "run": "python3 Code/00_download_inputs.py && /opt/fair/bin/python Code/07_run_removal_efficacy_si7.py",
+    "compare": "Manuscript/Tables"
   }
 ]
