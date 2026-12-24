@@ -75,7 +75,7 @@
     "repo": "repl_2022_fairmitigation", "ref": "v2.1",
     "skip_renv": true,
     "setup": "Rscript -e 'install.packages(\"pacman\")' && mkdir -p Manuscript/Tables Manuscript/Figures",
-    "run": "Rscript Code/regioncharacteristics.R && Rscript Code/analysis.R && cp Manuscript/Tables/equity_shares.csv Data/explorer/",
+    "run": "Rscript Code/regioncharacteristics.R && Rscript Code/analysis.R && (git show HEAD:Data/explorer/equity_shares.csv | head -n 1; tail -n +2 Manuscript/Tables/equity_shares.csv) > Data/explorer/equity_shares.csv",
     "compare": "Data/explorer/equity_shares.csv"
   },
   {
