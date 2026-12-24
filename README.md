@@ -5,6 +5,7 @@ A monthly test of my replication archives. For each archive in `archives.json`, 
 | Archive | Paper or report | Last test |
 | --- | --- | --- |
 | [repl_2020_accesstiers](https://github.com/setupelz/repl_2020_accesstiers) | [Measuring and explaining household access to electrical energy services: Evidence from rural northern India](https://doi.org/10.1016/j.enpol.2020.111782) | ![last reproduced](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/setupelz/reproduce-archives/main/status/repl_2020_accesstiers.json) |
+| [repl_2020_nepalsupply](https://github.com/setupelz/repl_2020_nepalsupply) (on my computer) | [Disaggregated household energy supply measurement to support equitable municipal energy planning in rural Nepal](https://doi.org/10.1016/j.esd.2020.08.010) | ![last reproduced](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/setupelz/reproduce-archives/main/status/repl_2020_nepalsupply.json) |
 | [repl_2021_globalaf](https://github.com/setupelz/repl_2021_globalaf) | [Application of an alternative framework for measuring progress towards SDG 7.1](https://doi.org/10.1088/1748-9326/ac16a1) | ![last reproduced](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/setupelz/reproduce-archives/main/status/repl_2021_globalaf.json) |
 | [repl_2021_ruralfirms](https://github.com/setupelz/repl_2021_ruralfirms) | [Electrification and productive use among micro- and small-enterprises in rural North India](https://doi.org/10.1016/j.enpol.2021.112401) | ![last reproduced](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/setupelz/reproduce-archives/main/status/repl_2021_ruralfirms.json) |
 | [repl_2021_scstaccess](https://github.com/setupelz/repl_2021_scstaccess) | [Energy access for marginalized communities: Evidence from rural North India, 2015–2018](https://doi.org/10.1016/j.worlddev.2020.105204) | ![last reproduced](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/setupelz/reproduce-archives/main/status/repl_2021_scstaccess.json) |
@@ -35,9 +36,9 @@ A monthly test of my replication archives. For each archive in `archives.json`, 
 
 Five archives download survey data from Harvard Dataverse: `repl_2020_accesstiers`, `repl_2021_globalaf`, `repl_2021_scstaccess`, `repl_2022_biharconstraints` and `repl_2024_coaljharkhand`. If Dataverse does not serve the data, the archive is not tested that month and keeps its last result; the run shows a warning. Dataverse was down when I added these five (24 December 2026). They passed the same test in the same container on my computer that day, with copies of the data downloaded earlier.
 
-## Archive not tested here
+## Tested on my computer
 
-[repl_2020_nepalsupply](https://github.com/setupelz/repl_2020_nepalsupply): the household survey cannot be shared publicly.
+The household survey of `repl_2020_nepalsupply` cannot be shared publicly, so its test runs on my computer each month (R 4.2.3 on macOS) and only the date of the last pass or failure is published here. One table is not compared: `table5_clustered_population_clipped_method_note.tex`, a check that is not in the paper. Clipping leaves one cluster as a sliver of almost no area on the municipal boundary, and rounding decides whether it counts 8 people.
 
 ## Run it
 
